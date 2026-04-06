@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALEX SMART AI 26.0 - Voice Enabled Tutor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #1e40af; --secondary: #fbbf24; --bg: #f8fafc; --error: #dc2626; --success: #16a34a; }
+        body { font-family: 'Poppins', sans-serif; background: #64748b; margin: 0; padding: 10px; display: flex; justify-content: center; }
+        .app-card { width: 100%; max-width: 900px; background: white; border-radius: 25px; box-shadow: 0 20px 25px rgba(0,0,0,0.2); overflow: hidden; border: 4px solid #1e293b; }
+        
+        /* Header & Setup (Hình 1) */
+        .header { background: var(--primary); color: white; text-align: center; padding: 15px; border-bottom: 8px solid var(--secondary); }
+        .setup-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 20px; background: #fff; }
+        input, select { padding: 12px; border: 2px solid #3b82f6; border-radius: 12px; font-size: 14px; }
+
+        /* Main Interaction (Hình 1 & 2) */
+        .main-content { padding: 40px 20px; text-align: center; }
+        #alex-question { color: var(--primary); font-size: 38px; font-weight: 700; margin-bottom: 20px; min-height: 50px; }
+        .bubble { border: 3px dashed #3b82f6; border-radius: 50px; padding: 15px 40px; display: inline-block; color: #64748b; font-size: 20px; margin-bottom: 30px; background: #fff; }
+        
+        .btn-voice { background: var(--primary); color: white; padding: 15px 50px; border-radius: 50px; border: none; font-size: 22px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px; margin: auto; transition: 0.3s; }
+        .btn-voice:hover { transform: scale(1.05); background: #1d4ed8; }
+        .btn-voice.recording { background: var(--error); animation: pulse 1.5s infinite; }
+
+        /* Feedback Panel (Biện pháp 2) */
+        .feedback { display: none; background: #fff7ed; border-left: 8px solid var(--error); padding: 20px; margin: 20px; border-radius: 15px; text-align: left; }
+        .review-text { font-size: 15px; line-height: 1.6; }
+        .text-red { color: var(--error); font-weight: bold; text-decoration: line-through; }
+        .text-green { color: var(--success); font-weight: bold; }
+
+        /* Certificate (Hình 3) */
+        #cert { display: none; padding: 40px; background: white; text-align: center; border: 15px solid var(--secondary); margin: 20px; }
+        .cert-name { font-size: 40px; color: #b91c1c; font-weight: 700; margin: 15px 0; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <div class="no-print">
+        <div class="header"><h1>ALEX SMART AI 26.0 🚀</h1></div>
+        
+        <div class="setup-bar">
+            <input type="text" id="nameIn" placeholder="Student Name...">
+            <input type="text" id="classIn" placeholder="Class...">
+            <select id="unitSel"></select>
+            <select><option>Alex Asks (Alex hỏi)</option></select>
+        </div>
+
+        <div class="main-content">
+            <div id="alex-question">Ready to practice?</div>
+            <div class="bubble" id="status">Click START to talk!</div>
+            <br>
+            <button class="btn-voice" id="startBtn">🎤 START SPEAKING</button>
+            <p id="transcript-preview" style="margin-top:20px; font-style:italic; color:#64748b;"></p>
+        </div>
+
+        <div id="feedback" class="feedback">
+            <div style="font-weight:800; color:var(--primary); margin-bottom:10px;">⚠ REPEAT AFTER ALEX: <span id="modelAns"></span></div>
+            <div class="review-text" id="mistakeDetails"></div>
+        </div>
+    </div>
+
+    <div id="cert">
+        <h1 style="font-size:50px; color:#1e40af; margin:0;">CERTIFICATE</h1>
+        <p>Proudly presented to</p>
+        <div class="cert-name" id="resName"></div>
+        <p class="cert-info" style="font-weight:700; font-size:20px;">Mastered <span id="resUnit"></span></p>
+        <div id="starOut" style="font-size:30px; margin:20px;"></div>
+        <p style="color:var(--success); font-style:italic; font-weight:700;">"Please talk to Alex every day to speak English better!"</p>
+        <div style="display:flex; justify-content:space-around; margin-top:40px; border-top:2px dashed #ccc; padding-top:20px;">
+            <small><b>Mrs. Tran Thi Kim Yen</b></small>
+            <small><b>Mrs. Pham Thi Ngoc Bich</b></small>
+        </div>
+        <button onclick="window.print()" class="no-print" style="margin-top:20px; padding:10px 20px;">Print</button>
+    </div>
+</div>
+
+<script>
+// DỮ LIỆU ĐẦY ĐỦ 20 UNIT (Tên bài học trích từ Book Map [1, 2] & Wordlist [7-36])
+const LESSONS = {
+    1: { title: "All about me!", q: "Can you tell me about yourself?", k: ["name", "class", "live"], m: "My name is Lina. I'm in Class 5A. I live in the city." },
+    2: { title: "Our homes", q: "What's your address?", k: ["address", "it's", "street"], m: "It's 50 Hoa Binh Street." },
+    3: { title: "My foreign friends", q: "What nationality are you?", k: ["vietnamese", "nationality"], m: "I'm Vietnamese." },
+    4: { title: "Our free-time activities", q: "What do you like doing in your free time?", k: ["like", "surfing", "internet", "walk"], m: "I like surfing the Internet." },
+    5: { title: "My future job", q: "Why would you like to be a teacher?", k: ["because", "teach", "children"], m: "Because I'd like to teach children." },
+    6: { title: "Our school rooms", q: "Where is the library?", k: ["ground", "floor", "it's"], m: "It's on the ground floor." },
+    7: { title: "Our favourite school activities", q: "Why do you like doing projects?", k: ["because", "think", "useful"], m: "Because I think it's useful." },
+    8: { title: "In our classroom", q: "Where are the maps?", k: ["they're", "wall", "on"], m: "They're on the wall." },
+    9: { title: "Our outdoor activities", q: "What did you do yesterday?", k: ["listened", "music", "watched"], m: "I listened to music." },
+    10: { title: "Our school trip", q: "Did they go to Ba Na Hills?", k: ["yes", "did", "they"], m: "Yes, they did. They went to Ba Na Hills." },
+    11: { title: "My family's holiday", q: "What did your family do in Ha Long Bay?", k: ["took", "boat", "trip"], m: "We took a boat trip around the bay." },
+    12: { title: "Preparing for Tet", q: "Where will you go at Tet?", k: ["go", "fireworks", "show"], m: "I'll go to a fireworks show." },
+    13: { title: "School festivals", q: "What will you do on Children's Day?", k: ["dance", "we'll"], m: "We'll dance." },
+    14: { title: "Keeping fit", q: "How often do you do yoga?", k: ["once", "twice", "week"], m: "I do yoga once a week." },
+    15: { title: "What's the matter with you?", q: "What is the matter with you?", k: ["headache", "toothache", "fever"], m: "I have a headache." },
+    16: { title: "Weather and seasons", q: "How's the weather in Ha Noi in Autumn?", k: ["cool", "it's"], m: "It's cool." },
+    17: { title: "Characters in stories", q: "Who are the main characters in the story?", k: ["tortoise", "hare", "snow white"], m: "They are the tortoise and the hare." },
+    18: { title: "Getting around", q: "How can I get to Hoan Kiem Lake?", k: ["by", "bicycle", "taxi", "foot"], m: "You can get there by bicycle." },
+    19: { title: "My favorite places", q: "What do you think of Hoi An Old Town?", k: ["think", "exciting", "beautiful"], m: "I think it's exciting." },
+    20: { title: "My summer holiday", q: "What are you going to do this summer?", k: ["going", "join", "club", "camping"], m: "I am going to join a music club." }
+};
+
+// Khởi tạo danh sách bài học
+const sel = document.getElementById('unitSel');
+for(let i=1; i<=20; i++) { sel.innerHTML += `<option value="${i}">Unit ${i}: ${LESSONS[i].title}</option>`; }
+
+let stars = 5;
+const startBtn = document.getElementById('startBtn');
+const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+recognition.lang = 'en-US';
+
+startBtn.onclick = () => {
+    if(!document.getElementById('nameIn').value) return alert("Please enter your name!");
+    const unit = sel.value;
+    document.getElementById('alex-question').innerText = LESSONS[unit].q;
+    startRecognition();
+};
+
+function startRecognition() {
+    recognition.start();
+    startBtn.classList.add('recording');
+    startBtn.innerText = "🛑 LISTENING...";
+    document.getElementById('status').innerText = "Speak now...";
+}
+
+recognition.onresult = (event) => {
+    const transcript = event.results.transcript;
+    document.getElementById('transcript-preview').innerText = `You said: "${transcript}"`;
+    processResponse(transcript);
+};
+
+recognition.onend = () => {
+    startBtn.classList.remove('recording');
+    startBtn.innerText = "🎤 START SPEAKING";
+};
+
+function processResponse(text) {
+    const unit = sel.value;
+    const data = LESSONS[unit];
+    const isCorrect = data.k.some(key => text.toLowerCase().includes(key));
+
+    if(isCorrect) {
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('alex-question').innerText = "You are brilliant! 🌟";
+        document.getElementById('status').innerText = `You: "${text}"`;
+        setTimeout(finish, 1500);
+    } else {
+        if(stars > 1) stars--;
+        document.getElementById('feedback').style.display = 'block';
+        document.getElementById('modelAns').innerText = data.m;
+        document.getElementById('mistakeDetails').innerHTML = `
+            <p>Q: ${data.q}</p>
+            <p class="text-red">❌ You said: ${text}</p>
+            <p class="text-green">✅ Correct: ${data.m}</p>
+            <p style="color:red; font-weight:bold;">Stars: ${stars} ⭐</p>
+        `;
+    }
+}
+
+function finish() {
+    document.querySelector('.no-print').style.display = 'none';
+    document.getElementById('cert').style.display = 'block';
+    document.getElementById('resName').innerText = document.getElementById('nameIn').value;
+    document.getElementById('resUnit').innerText = `Unit ${sel.value}: ${LESSONS[sel.value].title}`;
+    let s = ""; for(let i=0; i<stars; i++) s += "⭐";
+    document.getElementById('starOut').innerText = s;
+}
+</script>
+</body>
+</html>
